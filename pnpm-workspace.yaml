@@ -19,9 +19,12 @@ overrides:
   multer: 2.5.0
   # GHSA-6pq8-jhm2-2vcw: express pins qs 6.16.0, fix is 6.16.1. Remove once express resolves qs >= 6.16.1.
   qs: 6.16.1
-  # GHSA minimatch advisory (>=7 <11.0.1): eslint, @nuxt/cli and others pin minimatch ^10, so Dependabot cannot move the
-  # lockfile to 11.0.1. Remove once those parents (eslint/@eslint/config-array, @nuxt/cli, ...) resolve minimatch >= 11.0.1.
-  minimatch@>=10 <11.0.1: 11.0.1
-  # GHSA glob advisory (>=9 <=14.0.1): @vercel/nft (via nitropack) and js-beautify (via @vue/test-utils) depend on glob ^13,
-  # so Dependabot cannot reach 14.0.2. Remove once they allow glob >= 14.0.2.
-  glob@>=13 <14.0.2: 14.0.2
+  # minimatch advisories (fixed in 11.0.10): parents declare ^10 (mapped to 11 here) or a range that keeps the old 11.x in
+  # the lockfile, so Dependabot reports security_update_not_possible. Remove once every parent resolves >= 11.0.10.
+  minimatch@>=10 <11.0.10: 11.0.10
+  # glob advisories (fixed in 14.0.6): js-beautify (via @vue/test-utils) declares ^13. Remove once it allows ^14.
+  glob@>=13 <14.0.6: 14.0.6
+  # tar advisories (no fixed 7.x): @mapbox/node-pre-gyp (via nitropack > @vercel/nft) declares ^7. Its install, package and
+  # testpackage commands do not work with the tar 8 API; nothing here runs them, nft only reads its path helpers.
+  # Remove once node-pre-gyp allows tar >= 8.0.2.
+  tar@<8.0.2: 8.1.8
