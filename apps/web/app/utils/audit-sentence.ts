@@ -1,6 +1,7 @@
 import type { AuditEventView } from './api-types';
 import { actionLabel } from './audit-format';
 import type { IconName } from './icons';
+import { describeChange, formatUtc } from './schedule';
 
 export interface EventDescription {
   icon: IconName;
@@ -46,11 +47,15 @@ function rulesSentence(before: Fields, after: Fields, where: string): string | u
 /** One sentence per changed field, in a fixed order whatever the order of the keys in the stored JSON. */
 function environmentSentences(event: AuditEventView, before: Fields, after: Fields): string[] {
   const where = event.environmentKey ?? 'this environment';
-  return [
+  const sentences = [
     enabledSentence(after, where),
     rolloutSentence(before, after, where),
     rulesSentence(before, after, where),
   ].filter((sentence): sentence is string => sentence !== undefined);
+  // A change a timer made names the person who planned it (the actor is the scheduler, not a person).
+  return typeof after.scheduledBy === 'string'
+    ? sentences.map((sentence) => `${sentence} (scheduled by ${after.scheduledBy})`)
+    : sentences;
 }
 
 function flagEditSentences(
@@ -103,6 +108,17 @@ const createdFlagSentence = ({ event, after }: Context): string[] => {
   return label ? [`Created the flag ${quote(label)}`] : [];
 };
 
+/** "Scheduled: turn on in prod at 24 Dec 2026 09:00 UTC", from the fields the API stored. Times are UTC. */
+function scheduleSentence(lead: string, data: Fields, where: string): string[] {
+  const what = describeChange({
+    enabled: typeof data.enabled === 'boolean' ? data.enabled : null,
+    rolloutPercentage: typeof data.rolloutPercentage === 'number' ? data.rolloutPercentage : null,
+  });
+  const when = typeof data.runAt === 'string' ? formatUtc(data.runAt) : '';
+  if (what === 'No change' || when === '') return [];
+  return [`${lead} ${what.charAt(0).toLowerCase()}${what.slice(1)} in ${where} at ${when}`];
+}
+
 // Handlers return sentences; an empty list means "nothing recognisable", and the caller falls back to the old label.
 const HANDLERS: Record<string, Handler> = {
   'project.created': ({ after }) => ({
@@ -134,6 +150,20 @@ const HANDLERS: Record<string, Handler> = {
   'api_key.revoked': ({ event, before }) => ({
     icon: 'key',
     sentences: [keySentence('Revoked', before, event)],
+  }),
+  'flag.change.scheduled': ({ after, where }) => ({
+    icon: 'schedule',
+    sentences: scheduleSentence('Scheduled', after, where),
+  }),
+  'flag.change.cancelled': ({ before, where }) => ({
+    icon: 'schedule',
+    sentences: scheduleSentence('Cancelled the scheduled change:', before, where),
+  }),
+  'flag.change.failed': ({ after, where }) => ({
+    icon: 'schedule',
+    sentences: [
+      `A scheduled change in ${where} did not run${typeof after.reason === 'string' ? `: ${after.reason}` : ''}`,
+    ],
   }),
   'user.created': ({ after }) => ({
     icon: 'user',

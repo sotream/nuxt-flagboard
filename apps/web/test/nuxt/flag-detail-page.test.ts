@@ -1,5 +1,5 @@
 import { flushPromises } from '@vue/test-utils';
-import { mountSuspended } from '@nuxt/test-utils/runtime';
+import { mockComponent, mountSuspended } from '@nuxt/test-utils/runtime';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '../../app/utils/api-error';
 import type { FlagView } from '../../app/utils/api-types';
@@ -16,6 +16,13 @@ vi.mock('~/composables/useProjectEvents', () => ({
     (holder.events as { useProjectEvents: (...a: unknown[]) => unknown }).useProjectEvents(...args),
 }));
 
+// The schedule has its own tests; here it only has to be given the right address and told when to read again.
+mockComponent('SchedulePanel', {
+  props: ['url', 'environment', 'canEdit', 'refreshSignal'],
+  template:
+    '<div data-test="schedule" :data-url="url" :data-can-edit="canEdit" :data-signal="refreshSignal" />',
+});
+
 import FlagPage from '../../app/pages/projects/[project]/flags/[flag].vue';
 
 const flagView = (overrides: Partial<FlagView> = {}): FlagView => ({
@@ -28,6 +35,7 @@ const flagView = (overrides: Partial<FlagView> = {}): FlagView => ({
   clientVisible: true,
   archivedAt: null,
   createdAt: '2026-10-01T10:00:00.000Z',
+  pendingSchedules: [],
   environments: [
     environment({ environment: 'dev', enabled: true, rolloutPercentage: 25 }),
     environment({ environment: 'staging' }),
@@ -45,6 +53,61 @@ beforeEach(() => {
   holder.session = session;
   events = createFakeEvents();
   holder.events = events;
+});
+
+describe('the schedule on the detail page', () => {
+  it('belongs to the chosen environment, and viewers get it read-only', async () => {
+    session = createFakeSession('viewer');
+    holder.session = session;
+    session.request.mockResolvedValue(flagView());
+    const wrapper = await mountPage();
+    await flushPromises();
+
+    const schedule = wrapper.get('[data-test="schedule"]');
+    expect(schedule.attributes('data-url')).toBe(
+      '/api/v1/projects/demo/flags/new-checkout/environments/dev/schedule',
+    );
+    expect(schedule.attributes('data-can-edit')).toBe('false');
+  });
+
+  it('is editable for an admin, but not on an archived flag', async () => {
+    session.request.mockResolvedValue(flagView());
+    const live = await mountPage();
+    await flushPromises();
+    expect(live.get('[data-test="schedule"]').attributes('data-can-edit')).toBe('true');
+
+    session.request.mockResolvedValue(flagView({ archivedAt: '2026-10-05T10:00:00.000Z' }));
+    const archived = await mountPage();
+    await flushPromises();
+    expect(archived.get('[data-test="schedule"]').attributes('data-can-edit')).toBe('false');
+  });
+
+  it('is told to read again on every change of this flag, also one without a revision', async () => {
+    session.request.mockResolvedValue(flagView());
+    const wrapper = await mountPage();
+    await flushPromises();
+    const signal = () => Number(wrapper.get('[data-test="schedule"]').attributes('data-signal'));
+    const before = signal();
+
+    events.push({ environmentKey: 'dev', revision: null });
+    await flushPromises();
+    events.registered.handlers?.onReconnected();
+    await flushPromises();
+
+    expect(signal()).toBe(before + 2);
+  });
+
+  it('ignores a change of another flag', async () => {
+    session.request.mockResolvedValue(flagView());
+    const wrapper = await mountPage();
+    await flushPromises();
+    const before = wrapper.get('[data-test="schedule"]').attributes('data-signal');
+
+    events.push({ flagKey: 'other-flag', environmentKey: 'dev', revision: null });
+    await flushPromises();
+
+    expect(wrapper.get('[data-test="schedule"]').attributes('data-signal')).toBe(before);
+  });
 });
 
 describe('flag settings on the detail page', () => {
@@ -248,6 +311,7 @@ describe('flag detail page', () => {
       overrides: Partial<FlagView['environments'][number]> = {},
     ) =>
       flagView({
+        pendingSchedules: [],
         environments: [
           environment({
             environment: 'dev',

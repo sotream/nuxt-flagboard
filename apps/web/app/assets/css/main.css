@@ -85,6 +85,11 @@
     outline: 2px solid var(--accent);
     outline-offset: 2px;
   }
+  /* A date and time input keeps focus on its inner fields (day, hour…), which :focus-visible on the input does not see. */
+  input[type='datetime-local']:focus-within {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
   /*
    * The rollout slider. The browser draws a light unfilled track in the dark theme whatever `accent-color` says,
    * so the track and thumb are drawn here, from the tokens, for both themes. `--fill` is the current value,

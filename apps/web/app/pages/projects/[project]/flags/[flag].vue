@@ -69,13 +69,21 @@ function isOwnEcho(change: ProjectChange): boolean {
   return editor !== undefined && editor.state.server.revision >= change.revision;
 }
 
+// Bumped on every event for this flag (a schedule was made, cancelled or ran), so the schedule list reads again.
+const scheduleSignal = ref(0);
+
 const { status: liveStatus } = useProjectEvents(
   computed(() => String(route.params.project)),
   {
     onChange: (change) => {
-      if (change.flagKey === String(route.params.flag) && !isOwnEcho(change)) void flag.reload();
+      if (change.flagKey !== String(route.params.flag)) return;
+      scheduleSignal.value++;
+      if (!isOwnEcho(change)) void flag.reload();
     },
-    onReconnected: () => void flag.reload(),
+    onReconnected: () => {
+      scheduleSignal.value++;
+      void flag.reload();
+    },
   },
 );
 
@@ -178,7 +186,15 @@ const selectedEditor = computed(() => editors.value[selected.value]);
             :can-edit="canEdit"
             :read-only-reason="readOnlyReason"
             :lookup-last-change="lookupLastChange"
-          />
+          >
+            <SchedulePanel
+              :key="selected"
+              :url="`${flagUrl}/environments/${selected}/schedule`"
+              :environment="selected"
+              :can-edit="canEdit"
+              :refresh-signal="scheduleSignal"
+            />
+          </FlagEnvironmentPanel>
         </div>
       </div>
     </ResourceState>

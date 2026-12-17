@@ -51,6 +51,7 @@ const flag = (key: string, overrides: Partial<FlagView> = {}): FlagView =>
     archivedAt: null,
     createdAt: '2026-10-01T10:00:00.000Z',
     environments: environments(),
+    pendingSchedules: [],
     ...overrides,
   }) as FlagView;
 
@@ -111,6 +112,24 @@ describe('flags page', () => {
     expect(session.request).toHaveBeenCalledWith(URL, {
       query: { search: '', includeArchived: undefined },
     });
+  });
+
+  it('hints at waiting schedules under the environment they belong to', async () => {
+    session.request.mockResolvedValue([
+      flag('timed', {
+        pendingSchedules: [
+          { environment: 'prod', count: 2, nextRunAt: '2099-12-24T09:00:00.000Z' },
+        ],
+      }),
+      flag('quiet'),
+    ]);
+    const wrapper = await mountPage();
+    await flushPromises();
+
+    const [timed, quiet] = wrapper.findAll('ul a');
+    expect(timed!.text()).toContain('2 scheduled');
+    expect(timed!.text().match(/scheduled/g)).toHaveLength(1);
+    expect(quiet!.text()).not.toContain('scheduled');
   });
 
   it('shows loading, then an error with retry', async () => {

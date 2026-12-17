@@ -50,6 +50,11 @@ const pages = [
     ready: (p: Page) => p.getByRole('rowheader', { name: USER_EMAIL }),
   },
   {
+    name: 'schedule section of the flag page',
+    path: `/projects/demo/flags/${compoundKey}`,
+    ready: (p: Page) => p.getByRole('button', { name: /^Cancel: Turn on in dev/ }),
+  },
+  {
     name: 'account activity',
     path: '/account-activity',
     ready: (p: Page) => p.getByText(`Created the user “${USER_EMAIL}”`),
@@ -102,7 +107,19 @@ async function seed(request: APIRequestContext, origin: string) {
     },
   );
   expect(change.ok()).toBe(true);
+  // A waiting schedule, so the flag page lists one and the flag list shows its hint; cancelled again at the end.
+  const planned = await post(
+    `/api/v1/projects/demo/flags/${compoundKey}/environments/dev/schedule`,
+    {
+      runAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
+      enabled: true,
+    },
+  );
   return async () => {
+    await request.delete(
+      `/api/v1/projects/demo/flags/${compoundKey}/environments/dev/schedule/${planned.id}`,
+      { headers },
+    );
     await request.delete(`/api/v1/projects/demo/keys/${key.id}`, { headers });
     await request.delete(`/api/v1/users/${user.id}`, { headers });
     for (const flagKey of [compoundKey, wordKey]) {
