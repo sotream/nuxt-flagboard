@@ -18,6 +18,13 @@ export interface FlagEnvironmentView {
   updatedAt: Date;
 }
 
+/** Changes waiting to run in one environment (see `scheduled_changes`). Environments with none are left out. */
+export interface PendingSchedule {
+  environment: EnvironmentKey;
+  count: number;
+  nextRunAt: Date;
+}
+
 /** What the admin API returns for a flag. The salt is deliberately not part of it. */
 export interface FlagView {
   key: string;
@@ -30,6 +37,7 @@ export interface FlagView {
   archivedAt: Date | null;
   createdAt: Date;
   environments: FlagEnvironmentView[];
+  pendingSchedules: PendingSchedule[];
 }
 
 /** Expects the state's `environment` to be loaded. */
@@ -47,7 +55,7 @@ export function toFlagEnvironmentView(state: FlagEnvironment): FlagEnvironmentVi
 }
 
 /** Expects `flagEnvironments` loaded with their `environment`. */
-export function toFlagView(flag: Flag): FlagView {
+export function toFlagView(flag: Flag, pendingSchedules: PendingSchedule[] = []): FlagView {
   return {
     key: flag.key,
     name: flag.name,
@@ -63,5 +71,8 @@ export function toFlagView(flag: Flag): FlagView {
       .sort(
         (a, b) => ENVIRONMENT_KEYS.indexOf(a.environment) - ENVIRONMENT_KEYS.indexOf(b.environment),
       ),
+    pendingSchedules: [...pendingSchedules].sort(
+      (a, b) => ENVIRONMENT_KEYS.indexOf(a.environment) - ENVIRONMENT_KEYS.indexOf(b.environment),
+    ),
   };
 }
