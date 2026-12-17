@@ -23,6 +23,7 @@ const NAMES: IconName[] = [
   'live',
   'rollout',
   'layers',
+  'schedule',
 ];
 
 describe('ICON_PATHS', () => {

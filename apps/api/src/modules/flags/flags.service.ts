@@ -15,7 +15,7 @@ import { FlagEnvironment } from './entities/flag-environment.entity.js';
 import { FlagChangeBus } from './flag-change.bus.js';
 import { resolveFlagValues } from './flag-values.js';
 import { toFlagView } from './flag.view.js';
-import type { FlagView } from './flag.view.js';
+import type { FlagView, PendingSchedule } from './flag.view.js';
 
 const WITH_STATE = { flagEnvironments: { environment: true } } as const;
 
@@ -104,12 +104,14 @@ export class FlagsService {
         },
       );
     }
-    return (await builder.getMany()).map(toFlagView);
+    const flags = await builder.getMany();
+    const pending = await this.pendingSchedules(flags.map((flag) => flag.id));
+    return flags.map((flag) => toFlagView(flag, pending.get(flag.id)));
   }
 
   async get(projectKey: string, flagKey: string): Promise<FlagView> {
     const project = await this.projects.getByKey(projectKey);
-    return toFlagView(await this.findFlag(project.id, flagKey));
+    return this.view(await this.findFlag(project.id, flagKey));
   }
 
   /**
@@ -140,7 +142,7 @@ export class FlagsService {
     }
     const archiveChanged = dto.archived !== undefined && dto.archived !== isArchived;
     if (Object.keys(after).length === 0 && !archiveChanged) {
-      return toFlagView(flag);
+      return this.view(flag);
     }
 
     await this.dataSource.transaction(async (manager) => {
@@ -172,6 +174,34 @@ export class FlagsService {
     });
     this.bus.publish({ projectId: project.id, flagKey });
     return this.get(projectKey, flagKey);
+  }
+
+  private async view(flag: Flag): Promise<FlagView> {
+    return toFlagView(flag, (await this.pendingSchedules([flag.id])).get(flag.id));
+  }
+
+  /** One query for any number of flags: what is waiting to run, per flag and environment. */
+  private async pendingSchedules(flagIds: string[]): Promise<Map<string, PendingSchedule[]>> {
+    const result = new Map<string, PendingSchedule[]>();
+    if (flagIds.length === 0) {
+      return result;
+    }
+    const rows = await this.dataSource.query<
+      { flag_id: string; environment: PendingSchedule['environment']; count: number; next: Date }[]
+    >(
+      `SELECT fe.flag_id, e.key AS environment, count(*)::int AS count, min(sc.run_at) AS next
+       FROM scheduled_changes sc
+       JOIN flag_environments fe ON fe.id = sc.flag_environment_id
+       JOIN environments e ON e.id = fe.environment_id
+       WHERE sc.status = 'pending' AND fe.flag_id = ANY($1)
+       GROUP BY fe.flag_id, e.key`,
+      [flagIds],
+    );
+    for (const row of rows) {
+      const entry = { environment: row.environment, count: row.count, nextRunAt: row.next };
+      result.set(row.flag_id, [...(result.get(row.flag_id) ?? []), entry]);
+    }
+    return result;
   }
 
   private async findFlag(projectId: string, key: string): Promise<Flag> {

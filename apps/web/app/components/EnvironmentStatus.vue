@@ -1,9 +1,14 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import type { FlagEnvironmentView } from '~/utils/api-types';
+import type { FlagEnvironmentView, PendingSchedule } from '~/utils/api-types';
+import { formatScheduled } from '~/utils/schedule';
 import { summarizeEnvironment } from '~/utils/flag-summary';
 
-const props = defineProps<{ environment: FlagEnvironmentView }>();
+const props = defineProps<{
+  environment: FlagEnvironmentView;
+  /** Changes waiting to run in this environment, if any. */
+  scheduled?: PendingSchedule;
+}>();
 const summary = computed(() => summarizeEnvironment(props.environment));
 
 // Words carry the state; colour and the small meter only help.
@@ -29,6 +34,11 @@ const tones = {
         aria-hidden="true"
       />
       {{ summary.label }}
+    </span>
+    <span v-if="scheduled" class="text-small text-muted">
+      {{ scheduled.count }} scheduled<span class="sr-only"
+        >, next {{ formatScheduled(scheduled.nextRunAt) }}</span
+      >
     </span>
   </span>
 </template>

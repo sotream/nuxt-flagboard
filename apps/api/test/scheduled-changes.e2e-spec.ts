@@ -367,6 +367,45 @@ describe('the scheduler', () => {
   });
 });
 
+describe('pending schedules on the flag views', () => {
+  const flagUrl = () => `/api/v1/projects/${projectKey}/flags/${flagKey}`;
+
+  it('counts waiting changes per environment and names the soonest, on the flag and in the list', async () => {
+    const soon = inFuture(100);
+    await schedule({ runAt: inFuture(300), enabled: true }).expect(201);
+    await schedule({ runAt: soon, rolloutPercentage: 5 }).expect(201);
+    await schedule({ runAt: inFuture(200), enabled: true }, s.adminToken, 'prod').expect(201);
+
+    const one = await s.t.http.get(flagUrl()).set(s.as(s.viewerToken)).expect(200);
+    const many = await s.t.http
+      .get(`/api/v1/projects/${projectKey}/flags`)
+      .set(s.as(s.viewerToken))
+      .expect(200);
+
+    for (const view of [one.body, many.body[0]]) {
+      expect(view.pendingSchedules).toEqual([
+        { environment: 'dev', count: 2, nextRunAt: soon },
+        { environment: 'prod', count: 1, nextRunAt: expect.any(String) },
+      ]);
+    }
+  });
+
+  it('stops counting a change once it was cancelled or has run', async () => {
+    const cancelled = await schedule({ runAt: inFuture(100), enabled: true }).expect(201);
+    const ran = await schedule({ runAt: inFuture(110), enabled: true }).expect(201);
+    await s.t.http
+      .delete(`${base()}/schedule/${cancelled.body.id}`)
+      .set(s.as(s.adminToken))
+      .expect(204);
+    await makeDue(ran.body.id);
+    await runDue();
+
+    const view = await s.t.http.get(flagUrl()).set(s.as(s.adminToken)).expect(200);
+
+    expect(view.body.pendingSchedules).toEqual([]);
+  });
+});
+
 describe('permissions', () => {
   it('give the application role no way to delete or rewrite history of schedules', async () => {
     const app = await connectAsApp();

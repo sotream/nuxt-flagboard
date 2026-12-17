@@ -34,6 +34,8 @@ export interface FlagView {
   archivedAt: string | null;
   createdAt: string;
   environments: FlagEnvironmentView[];
+  /** Environments with changes waiting to run; the others are not listed. */
+  pendingSchedules: PendingSchedule[];
 }
 
 export interface ApiKeyView {
@@ -62,6 +64,24 @@ export interface AuditEventView {
   before: Record<string, unknown> | null;
   after: Record<string, unknown> | null;
   createdAt: string;
+}
+
+export interface PendingSchedule {
+  environment: EnvironmentKey;
+  count: number;
+  nextRunAt: string;
+}
+
+export interface ScheduledChangeView {
+  id: string;
+  runAt: string;
+  enabled: boolean | null;
+  rolloutPercentage: number | null;
+  status: 'pending' | 'applied' | 'cancelled' | 'failed';
+  createdByEmail: string;
+  createdAt: string;
+  finishedAt: string | null;
+  failureReason: string | null;
 }
 
 export interface UserView {

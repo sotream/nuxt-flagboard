@@ -192,7 +192,7 @@ deliberately does not ([ADR 0014](docs/adr/0014-http-standards-conformance.md); 
   but whoever owns the database (the migrator role, a superuser) can. There is no pruning of old events.
 - **Scheduled changes run late by up to 15 seconds** and are checked by a timer inside the single API process
   (`SCHEDULER_INTERVAL_SECONDS`, [ADR 0015](docs/adr/0015-scheduled-changes.md)). They can set `enabled` and the
-  rollout only, never override the kill switch, and have no UI yet.
+  rollout only and never override the kill switch. The flag page has a Schedule section to plan and cancel them.
 - **Advisory client attributes.** Targeting by attributes a client sends can be bypassed (see above).
 - **CSP covers the web image only.** The policy (script hashes, `frame-ancestors 'none'` and so on) is produced by the
   web image's nginx configuration. `pnpm dev` and `nuxt dev` do not send it. `style-src` allows `'unsafe-inline'`.

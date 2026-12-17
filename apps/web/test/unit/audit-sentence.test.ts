@@ -273,3 +273,66 @@ describe('describeEvent for user events', () => {
     ).toEqual(['Removed a user']);
   });
 });
+
+describe('describeEvent for scheduled changes', () => {
+  const run = { scheduledChangeId: 's1', runAt: '2026-12-24T09:00:00.000Z' };
+
+  it('says what was planned, where and when, in UTC', () => {
+    const described = describeEvent(
+      event({
+        action: 'flag.change.scheduled',
+        after: { ...run, enabled: true, rolloutPercentage: 40 },
+      }),
+    );
+    expect(described).toEqual({
+      icon: 'schedule',
+      sentences: ['Scheduled turn on and set rollout to 40% in dev at 24 Dec 2026 09:00 UTC'],
+    });
+  });
+
+  it('says what was cancelled, from the stored before', () => {
+    const described = describeEvent(
+      event({ action: 'flag.change.cancelled', before: { ...run, enabled: false }, after: null }),
+    );
+    expect(described.sentences).toEqual([
+      'Cancelled the scheduled change: turn off in dev at 24 Dec 2026 09:00 UTC',
+    ]);
+  });
+
+  it('gives the reason a change did not run', () => {
+    const described = describeEvent(
+      event({
+        action: 'flag.change.failed',
+        after: {
+          scheduledChangeId: 's1',
+          reason: 'The kill switch is on; a schedule never overrides it',
+        },
+      }),
+    );
+    expect(described.sentences).toEqual([
+      'A scheduled change in dev did not run: The kill switch is on; a schedule never overrides it',
+    ]);
+  });
+
+  it('names who planned a change that the scheduler made', () => {
+    const described = describeEvent(
+      event({
+        action: 'flag.environment.updated',
+        before: { enabled: false },
+        after: { enabled: true, scheduledChangeId: 's1', scheduledBy: 'ada@example.com' },
+      }),
+    );
+    expect(described.sentences).toEqual([
+      'Turned the flag on in dev (scheduled by ada@example.com)',
+    ]);
+  });
+
+  it('falls back to a label when the data is not the expected shape', () => {
+    expect(
+      describeEvent(event({ action: 'flag.change.scheduled', after: null })).sentences,
+    ).toEqual(['Scheduled a change']);
+    expect(
+      describeEvent(event({ action: 'flag.change.cancelled', before: { runAt: 5 } })).sentences,
+    ).toEqual(['Cancelled a scheduled change']);
+  });
+});

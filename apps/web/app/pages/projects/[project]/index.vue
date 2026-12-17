@@ -184,6 +184,11 @@ async function create(flag: NewFlag): Promise<void> {
                   v-for="environment in flag.environments"
                   :key="environment.environment"
                   :environment="environment"
+                  :scheduled="
+                    flag.pendingSchedules.find(
+                      (entry) => entry.environment === environment.environment,
+                    )
+                  "
                 />
               </span>
               <AppIcon name="chevron" class="hidden shrink-0 text-faint sm:block" />
