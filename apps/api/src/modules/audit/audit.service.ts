@@ -5,7 +5,7 @@ import type { EntityManager } from 'typeorm';
 import { Project } from '../projects/entities/project.entity.js';
 import type { AuditInput } from './audit.types.js';
 import { DEFAULT_AUDIT_PAGE_SIZE } from './dto/list-audit.query.js';
-import type { ListAuditQuery } from './dto/list-audit.query.js';
+import type { ListAccountAuditQuery, ListAuditQuery } from './dto/list-audit.query.js';
 import { AuditEvent } from './entities/audit-event.entity.js';
 
 export interface AuditEventView {
@@ -56,16 +56,35 @@ export class AuditService {
     if (!project) {
       throw new NotFoundException('Project not found');
     }
-    const limit = query.limit ?? DEFAULT_AUDIT_PAGE_SIZE;
-    const params: unknown[] = [project.id];
-    const conditions = ['project_id = $1'];
+    return this.page(project.id, query, query.flagKey);
+  }
 
-    if (query.flagKey) {
-      params.push(query.flagKey);
+  /** Events that belong to no project (user management). Same paging as `list`. */
+  listAccount(query: ListAccountAuditQuery): Promise<AuditPage> {
+    return this.page(null, query);
+  }
+
+  private async page(
+    projectId: string | null,
+    query: ListAccountAuditQuery,
+    flagKey?: string,
+  ): Promise<AuditPage> {
+    const limit = query.limit ?? DEFAULT_AUDIT_PAGE_SIZE;
+    const params: unknown[] = [];
+    const conditions: string[] = [];
+
+    if (projectId === null) {
+      conditions.push('project_id IS NULL');
+    } else {
+      params.push(projectId);
+      conditions.push(`project_id = $${params.length}`);
+    }
+    if (flagKey) {
+      params.push(flagKey);
       conditions.push(`flag_key = $${params.length}`);
     }
     if (query.cursor) {
-      await this.assertCursorBelongsTo(project.id, query.cursor);
+      await this.assertCursorBelongsTo(projectId, query.cursor);
       params.push(query.cursor);
       // The subselect keeps the full microsecond timestamp, which a JavaScript Date would round.
       conditions.push(
@@ -82,18 +101,24 @@ export class AuditService {
        LIMIT $${params.length}`,
       params,
     );
-    const page = rows.slice(0, limit);
+    const items = rows.slice(0, limit);
     return {
-      items: page.map(toView),
-      nextCursor: rows.length > limit ? (page[page.length - 1]?.id ?? null) : null,
+      items: items.map(toView),
+      nextCursor: rows.length > limit ? (items[items.length - 1]?.id ?? null) : null,
     };
   }
 
-  private async assertCursorBelongsTo(projectId: string, cursor: string): Promise<void> {
-    const found = await this.dataSource.query<unknown[]>(
-      'SELECT 1 FROM audit_events WHERE id = $1 AND project_id = $2',
-      [cursor, projectId],
-    );
+  private async assertCursorBelongsTo(projectId: string | null, cursor: string): Promise<void> {
+    const found =
+      projectId === null
+        ? await this.dataSource.query<unknown[]>(
+            'SELECT 1 FROM audit_events WHERE id = $1 AND project_id IS NULL',
+            [cursor],
+          )
+        : await this.dataSource.query<unknown[]>(
+            'SELECT 1 FROM audit_events WHERE id = $1 AND project_id = $2',
+            [cursor, projectId],
+          );
     if (found.length === 0) {
       throw new BadRequestException('Invalid cursor');
     }
