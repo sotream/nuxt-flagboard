@@ -248,3 +248,28 @@ describe('groupByDay', () => {
     expect(groupByDay([], new Date('2026-10-09T10:00:00Z'), 'UTC')).toEqual([]);
   });
 });
+
+describe('describeEvent for user events', () => {
+  const user = { userId: 'u2', email: 'ada@example.com' };
+  it.each([
+    ['user.created', null, { ...user, role: 'viewer' }, 'Created the user “ada@example.com”'],
+    [
+      'user.role_changed',
+      { ...user, role: 'viewer' },
+      { ...user, role: 'admin' },
+      'Changed the role of “ada@example.com” from viewer to admin',
+    ],
+    ['user.deleted', { ...user, role: 'viewer' }, null, 'Removed the user “ada@example.com”'],
+  ])('describes %s without ids', (action, before, after, sentence) => {
+    const described = describeEvent(
+      event({ action, before, after, flagKey: null, environmentKey: null }),
+    );
+    expect(described).toEqual({ icon: 'user', sentences: [sentence] });
+  });
+
+  it('falls back to a label when the data is not the expected shape', () => {
+    expect(
+      describeEvent(event({ action: 'user.deleted', before: null, after: null })).sentences,
+    ).toEqual(['Removed a user']);
+  });
+});

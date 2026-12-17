@@ -10,8 +10,10 @@ const props = withDefaults(
     pending?: boolean;
     /** A problem from the server, shown inside the dialog. */
     error?: string;
+    /** Keeps the confirm button off, for a dialog that asks for something first (a typed name). */
+    confirmDisabled?: boolean;
   }>(),
-  { pending: false, error: undefined },
+  { pending: false, error: undefined, confirmDisabled: false },
 );
 const emit = defineEmits<{ confirm: []; cancel: [] }>();
 
@@ -49,6 +51,7 @@ watch(
       <p :id="descriptionId" class="text-body text-muted">
         {{ description }}
       </p>
+      <slot />
       <p
         v-if="error"
         role="alert"
@@ -68,7 +71,7 @@ watch(
         </button>
         <button
           type="button"
-          :disabled="pending"
+          :disabled="pending || confirmDisabled"
           class="rounded-sm bg-kill h-8 px-3 font-medium text-kill-fg hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
           @click="emit('confirm')"
         >

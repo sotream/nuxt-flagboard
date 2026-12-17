@@ -135,6 +135,23 @@ const HANDLERS: Record<string, Handler> = {
     icon: 'key',
     sentences: [keySentence('Revoked', before, event)],
   }),
+  'user.created': ({ after }) => ({
+    icon: 'user',
+    sentences: typeof after.email === 'string' ? [`Created the user ${quote(after.email)}`] : [],
+  }),
+  'user.role_changed': ({ before, after }) => ({
+    icon: 'user',
+    sentences:
+      typeof after.email === 'string' && typeof after.role === 'string'
+        ? [
+            `Changed the role of ${quote(after.email)}${typeof before.role === 'string' ? ` from ${before.role}` : ''} to ${after.role}`,
+          ]
+        : [],
+  }),
+  'user.deleted': ({ before }) => ({
+    icon: 'user',
+    sentences: typeof before.email === 'string' ? [`Removed the user ${quote(before.email)}`] : [],
+  }),
 };
 
 /**

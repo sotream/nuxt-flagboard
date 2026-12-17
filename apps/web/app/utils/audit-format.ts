@@ -10,6 +10,9 @@ const ACTION_LABELS: Record<string, string> = {
   'flag.kill_switch.disabled': 'Released the kill switch',
   'api_key.created': 'Created an API key',
   'api_key.revoked': 'Revoked an API key',
+  'user.created': 'Created a user',
+  'user.role_changed': 'Changed a user’s role',
+  'user.deleted': 'Removed a user',
 };
 
 /** The sentence for an event. Unknown actions (added later) are shown as they are, not hidden. */

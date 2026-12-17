@@ -9,6 +9,7 @@ const stamp = Date.now();
 const compoundKey = `identity-${stamp}`;
 const wordKey = `identity-word-${stamp}`;
 const KEY_NAME = `Identity test ${stamp}`;
+const USER_EMAIL = `identity-${stamp}@example.com`;
 // One project with a 120 character name, made once and kept (projects cannot be deleted); a second run gets a 409.
 const LONG_PROJECT = { key: 'identity-long-name', name: 'W'.repeat(120) };
 const COMPOUND_NAME = 'Zahlungsverfahren-Konfigurationsverwaltung-und-Berechtigungsverwaltung';
@@ -42,6 +43,16 @@ const pages = [
     name: 'projects page',
     path: '/',
     ready: (p: Page) => p.getByRole('link', { name: /Demo project/ }),
+  },
+  {
+    name: 'users page',
+    path: '/users',
+    ready: (p: Page) => p.getByRole('rowheader', { name: USER_EMAIL }),
+  },
+  {
+    name: 'account activity',
+    path: '/account-activity',
+    ready: (p: Page) => p.getByText(`Created the user “${USER_EMAIL}”`),
   },
 ];
 const longProjectPage: (typeof pages)[number] = {
@@ -77,6 +88,11 @@ async function seed(request: APIRequestContext, origin: string) {
     kind: 'client',
     name: KEY_NAME,
   });
+  // A viewer for the users page and the account activity; removed again at the end.
+  const user = await post('/api/v1/users', {
+    email: USER_EMAIL,
+    password: 'identity-test-password-1',
+  });
   // Gives the audit log an environment change to show.
   const change = await request.patch(
     `/api/v1/projects/demo/flags/${compoundKey}/environments/dev`,
@@ -88,6 +104,7 @@ async function seed(request: APIRequestContext, origin: string) {
   expect(change.ok()).toBe(true);
   return async () => {
     await request.delete(`/api/v1/projects/demo/keys/${key.id}`, { headers });
+    await request.delete(`/api/v1/users/${user.id}`, { headers });
     for (const flagKey of [compoundKey, wordKey]) {
       await request.patch(`/api/v1/projects/demo/flags/${flagKey}`, {
         headers,

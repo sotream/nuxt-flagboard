@@ -64,6 +64,18 @@ export interface AuditEventView {
   createdAt: string;
 }
 
+export interface UserView {
+  id: string;
+  email: string;
+  role: 'admin' | 'viewer';
+  createdAt: string;
+}
+
+export interface UsersPage {
+  items: UserView[];
+  nextCursor: string | null;
+}
+
 export interface AuditPage {
   items: AuditEventView[];
   nextCursor: string | null;
