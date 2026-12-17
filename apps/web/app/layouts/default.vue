@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import { navigateTo } from '#imports';
+import { useIsAdmin } from '~/composables/useIsAdmin';
 import { useSession } from '~/composables/useSession';
 
 const session = useSession();
+const isAdmin = useIsAdmin();
 
 async function signOut(): Promise<void> {
   await session.logout();
@@ -27,6 +29,20 @@ async function signOut(): Promise<void> {
             <BrandMark />
             <span class="text-section font-semibold tracking-tight">Flagboard</span>
           </NuxtLink>
+          <template v-if="isAdmin">
+            <NuxtLink
+              to="/users"
+              class="ml-4 rounded-sm text-body text-muted underline-offset-4 hover:text-ink hover:underline"
+            >
+              Users
+            </NuxtLink>
+            <NuxtLink
+              to="/account-activity"
+              class="ml-3 rounded-sm text-body text-muted underline-offset-4 hover:text-ink hover:underline"
+            >
+              Account activity
+            </NuxtLink>
+          </template>
         </nav>
         <span class="hidden flex-1 sm:block" aria-hidden="true" />
         <p v-if="session.state.user" class="flex min-w-0 items-center gap-2 text-small text-muted">

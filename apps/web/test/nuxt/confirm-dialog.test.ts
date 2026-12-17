@@ -54,3 +54,21 @@ describe('ConfirmDialog', () => {
     expect(closed.get('dialog').attributes('open')).toBeUndefined();
   });
 });
+
+describe('ConfirmDialog extras', () => {
+  it('shows slot content and keeps confirm off while confirmDisabled is set', async () => {
+    const wrapper = await mountSuspended(ConfirmDialog, {
+      props: {
+        open: true,
+        title: 'Remove?',
+        description: 'Gone.',
+        confirmLabel: 'Remove',
+        confirmDisabled: true,
+      },
+      slots: { default: '<input id="typed" />' },
+      attachTo: document.body,
+    });
+    expect(wrapper.find('#typed').exists()).toBe(true);
+    expect(wrapper.findAll('button')[1]!.attributes('disabled')).toBeDefined();
+  });
+});
