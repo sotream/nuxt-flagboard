@@ -201,8 +201,9 @@ deliberately does not ([ADR 0014](docs/adr/0014-http-standards-conformance.md); 
 - **No deployment target.** There are Dockerfiles for both apps and a Compose file for PostgreSQL only; there is no
   Compose stack for the whole system, no Terraform and no hosting. The web image's nginx resolves the API host name
   once at start, so the API must be up first.
-- **No user-management UI.** Users exist in the API (admin endpoints), but the UI cannot create, change or remove
-  them; the seed script creates the demo accounts.
+- **No user-management UI yet.** Admins can list, create (viewers only), re-role and remove users through the API
+  (`/api/v1/users`), but the admin UI has no page for it. Admin accounts come from the seed script only. A role change
+  reaches the person when their access token expires. Password reset does not exist.
 - **Live updates:** each user may hold five event streams by default (`SSE_MAX_STREAMS_PER_USER`). A sixth tab closes the oldest one, which then shows
   "Live updates paused: too many tabs" and does not reconnect, to avoid tabs evicting each other in a loop.
 - **Browser test runs against `nuxt dev`**, not the built site; the nginx image is checked by hand

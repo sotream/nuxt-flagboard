@@ -24,6 +24,10 @@ that the record was not edited afterwards. A bug or a compromised application mu
   `project_id` is `ON DELETE RESTRICT`.
 - **Keyset pagination** on `(created_at, id)`, newest first, with the cursor being the id of the last row. Pages
   stay stable while new events arrive, and rows with an identical timestamp are not skipped or repeated.
+- **A global scope for events with no project.** User management (`user.created`, `user.role_changed`,
+  `user.deleted`) belongs to no project, so `project_id` is nullable and those rows have `NULL`. The foreign key
+  stays, and so do the grants. `GET /api/v1/audit` lists them, for admins only; project feeds never include them.
+  `before` and `after` carry the account's id, email and role, never a password hash.
 - **Read-only API.** Every signed-in user, viewers included, can read the log; no route changes or deletes events.
 
 ## Consequences
@@ -32,4 +36,6 @@ that the record was not edited afterwards. A bug or a compromised application mu
   can, so this is tamper-resistant against the application, not tamper-proof against the database administrator.
 - Rows cannot be pruned by the application, so the table only grows. Retention needs an operator-run job as the
   owner (or partitioning) and is out of scope here.
+- Rolling back the migration that made `project_id` nullable deletes the global rows first (it must restore NOT
+  NULL); that is an operator action as the migrator, not something the application can do.
 - Writing audit rows adds one insert to each change; that is cheap at this scale.

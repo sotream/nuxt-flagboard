@@ -21,7 +21,7 @@ and a stolen token should do limited damage. Roles are `admin` (writes) and `vie
   mint two valid tokens; the loser counts as reuse.
 - **Passwords:** `bcryptjs`, cost 10. Passwords are limited to 72 bytes because bcrypt ignores the rest, and new
   passwords need at least 12 characters. An unknown email is compared against a dummy hash so timing does not
-  reveal which emails exist. There is no self-registration; an admin creates viewers.
+  reveal which emails exist. There is no self-registration; an admin creates viewers (admins come from the seed). An admin can change another user's role or remove them, but never their own account, and the last admin cannot be demoted or removed.
 - **Cookie endpoints check `Origin`:** a missing or different `Origin` is rejected. This is the CSRF defence on
   top of `SameSite=Lax`.
 - **Same site:** the browser only talks to the web origin, which proxies `/api/` to the API, so cookies are
