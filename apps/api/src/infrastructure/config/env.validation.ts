@@ -136,6 +136,14 @@ export class EnvironmentVariables {
   @Min(1)
   @Max(300)
   SSE_HEARTBEAT_SECONDS = 25;
+
+  /** How often the API looks for scheduled flag changes that are due. A change runs up to this late. */
+  @Expose()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(3600)
+  SCHEDULER_INTERVAL_SECONDS = 15;
 }
 
 /** Reasons the environment is not safe for `APP_ENV=prod`. Never includes the offending values. */
