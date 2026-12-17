@@ -1,6 +1,7 @@
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, Repository } from 'typeorm';
+import type { EntityManager } from 'typeorm';
 
 import type { AuthenticatedUser } from '../../common/interfaces/authenticated-user.interface.js';
 import { AuditService } from '../audit/audit.service.js';
@@ -25,7 +26,7 @@ interface StateChange {
   killReason?: string | null;
 }
 
-interface Target {
+export interface Target {
   projectId: string;
   flag: Flag;
   state: FlagEnvironment;
@@ -102,7 +103,7 @@ export class FlagEnvironmentsService {
   }
 
   /** Only the fields whose value really differs from the current state. */
-  private diff(state: FlagEnvironment, wanted: StateChange): StateChange {
+  diff(state: FlagEnvironment, wanted: StateChange): StateChange {
     const change: StateChange = {};
     if (wanted.enabled !== undefined && wanted.enabled !== state.enabled) {
       change.enabled = wanted.enabled;
@@ -134,33 +135,9 @@ export class FlagEnvironmentsService {
     action: AuditAction,
     actor: AuthenticatedUser,
   ): Promise<FlagEnvironmentView> {
-    const before = this.pick(target.state, change);
-    const newRevision = await this.dataSource.transaction(async (manager) => {
-      const updated = await manager
-        .createQueryBuilder()
-        .update(FlagEnvironment)
-        .set({ ...change, revision: () => 'revision + 1', updatedAt: () => 'now()' })
-        .where('id = :id AND revision = :revision', {
-          id: target.state.id,
-          revision: expectedRevision,
-        })
-        .returning(['revision'])
-        .execute();
-      const row = (updated.raw as { revision: number }[])[0];
-      if (!row) {
-        return undefined;
-      }
-      await this.audit.record(manager, {
-        projectId: target.projectId,
-        actor,
-        action,
-        flagKey: target.flag.key,
-        environmentKey: target.state.environment.key,
-        before,
-        after: change,
-      });
-      return row.revision;
-    });
+    const newRevision = await this.dataSource.transaction((manager) =>
+      this.writeChange(manager, target, expectedRevision, change, action, actor),
+    );
 
     if (newRevision === undefined) {
       throw await this.revisionMismatch(target.state.id);
@@ -172,6 +149,47 @@ export class FlagEnvironmentsService {
       revision: newRevision,
     });
     return toFlagEnvironmentView(await this.loadState(target.state.id));
+  }
+
+  /**
+   * The revision-checked update and its audit row, in the caller's transaction. Returns the new revision, or
+   * undefined when the revision no longer matches. `auditExtra` is merged into the audit `after` (the scheduler
+   * uses it to name the schedule that caused the change).
+   */
+  async writeChange(
+    manager: EntityManager,
+    target: Target,
+    expectedRevision: number,
+    change: StateChange,
+    action: AuditAction,
+    actor: { id: string; email: string },
+    auditExtra: object = {},
+  ): Promise<number | undefined> {
+    const before = this.pick(target.state, change);
+    const updated = await manager
+      .createQueryBuilder()
+      .update(FlagEnvironment)
+      .set({ ...change, revision: () => 'revision + 1', updatedAt: () => 'now()' })
+      .where('id = :id AND revision = :revision', {
+        id: target.state.id,
+        revision: expectedRevision,
+      })
+      .returning(['revision'])
+      .execute();
+    const row = (updated.raw as { revision: number }[])[0];
+    if (!row) {
+      return undefined;
+    }
+    await this.audit.record(manager, {
+      projectId: target.projectId,
+      actor,
+      action,
+      flagKey: target.flag.key,
+      environmentKey: target.state.environment.key,
+      before,
+      after: { ...change, ...auditExtra },
+    });
+    return row.revision;
   }
 
   private pick(state: FlagEnvironment, change: StateChange): StateChange {
@@ -196,10 +214,12 @@ export class FlagEnvironmentsService {
     return this.states.findOneOrFail({ where: { id }, relations: { environment: true } });
   }
 
-  private async findTarget(
+  /** `allowArchived` is for reading and cancelling a schedule, which an archived flag may still have. */
+  async findTarget(
     projectKey: string,
     flagKey: string,
     environmentKey: string,
+    allowArchived = false,
   ): Promise<Target> {
     const project = await this.projects.getByKey(projectKey);
     if (!ENVIRONMENT_KEYS.includes(environmentKey as (typeof ENVIRONMENT_KEYS)[number])) {
@@ -209,7 +229,7 @@ export class FlagEnvironmentsService {
     if (!flag) {
       throw new NotFoundException('Flag not found');
     }
-    if (flag.archivedAt) {
+    if (flag.archivedAt && !allowArchived) {
       throw new ConflictException('The flag is archived; restore it first');
     }
     const state = await this.states.findOne({

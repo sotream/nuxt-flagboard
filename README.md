@@ -180,7 +180,7 @@ hardware, a network between client and server, or a larger dataset.
 
 Each non-obvious choice has a one-page record in [`docs/adr`](docs/adr): the pure core, rollout hashing, refresh
 rotation, the audit log, optimistic locking, key storage, key kinds, the snapshot ETag, SSE over WebSocket, the
-single-instance design, the SPA with a same-origin proxy and CSP, and which HTTP standards the API follows and where it
+single-instance design, scheduled changes, the SPA with a same-origin proxy and CSP, and which HTTP standards the API follows and where it
 deliberately does not ([ADR 0014](docs/adr/0014-http-standards-conformance.md); error format in the
 [error guide](docs/guides/errors.md)).
 
@@ -190,6 +190,9 @@ deliberately does not ([ADR 0014](docs/adr/0014-http-standards-conformance.md); 
   process's memory ([ADR 0011](docs/adr/0011-single-instance.md)). Running two API instances would split them.
 - **Audit log is tamper-evident only against the application.** The app role cannot change or delete audit rows,
   but whoever owns the database (the migrator role, a superuser) can. There is no pruning of old events.
+- **Scheduled changes run late by up to 15 seconds** and are checked by a timer inside the single API process
+  (`SCHEDULER_INTERVAL_SECONDS`, [ADR 0015](docs/adr/0015-scheduled-changes.md)). They can set `enabled` and the
+  rollout only, never override the kill switch, and have no UI yet.
 - **Advisory client attributes.** Targeting by attributes a client sends can be bypassed (see above).
 - **CSP covers the web image only.** The policy (script hashes, `frame-ancestors 'none'` and so on) is produced by the
   web image's nginx configuration. `pnpm dev` and `nuxt dev` do not send it. `style-src` allows `'unsafe-inline'`.

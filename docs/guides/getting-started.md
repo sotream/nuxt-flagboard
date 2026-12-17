@@ -86,6 +86,19 @@ curl -s $API/v1/evaluate -H "Authorization: Bearer $KEY" -H 'Content-Type: appli
 Why step 5 needs a rollout: a flag that is on with a 0 % rollout serves its off value to everyone. The order is
 kill switch, enabled, targeting rules, rollout, default; see the evaluation ADRs.
 
+## Schedule a change
+
+```bash
+# Turn the flag on in dev at a set time (UTC offset required, between 1 minute and 1 year ahead)
+curl -s -X POST $API/api/v1/projects/demo/flags/hello/environments/dev/schedule -H "Authorization: Bearer $TOKEN" \
+  -H 'Content-Type: application/json' -d '{"runAt":"2026-12-24T09:00:00Z","enabled":true,"rolloutPercentage":100}'
+# List what is planned; cancel with DELETE .../schedule/<id>
+curl -s $API/api/v1/projects/demo/flags/hello/environments/dev/schedule -H "Authorization: Bearer $TOKEN"
+```
+
+The API checks for due changes every 15 seconds, so one runs up to that late. A change never overrides the kill
+switch; it is marked failed with the reason instead.
+
 ## Next
 
 - Use the SDK from code: [SDK guide](sdk.md). `pnpm demo` runs a small tour of both clients (needs the two keys).

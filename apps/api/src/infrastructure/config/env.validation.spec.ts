@@ -15,6 +15,7 @@ describe('validateEnv', () => {
     expect(env.ACCESS_TOKEN_TTL_SECONDS).toBe(900);
     expect(env.REFRESH_TOKEN_TTL_DAYS).toBe(7);
     expect(env.LOGIN_RATE_LIMIT_PER_MINUTE).toBe(10);
+    expect(env.SCHEDULER_INTERVAL_SECONDS).toBe(15);
   });
 
   it('keeps only declared variables, so unrelated secrets in the environment are dropped', () => {

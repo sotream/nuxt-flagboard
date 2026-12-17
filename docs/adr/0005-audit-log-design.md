@@ -28,6 +28,8 @@ that the record was not edited afterwards. A bug or a compromised application mu
   `user.deleted`) belongs to no project, so `project_id` is nullable and those rows have `NULL`. The foreign key
   stays, and so do the grants. `GET /api/v1/audit` lists them, for admins only; project feeds never include them.
   `before` and `after` carry the account's id, email and role, never a password hash.
+- **A fixed system actor.** Changes made by the scheduler are written as `scheduler@system` (all-zero id), with the
+  person who asked in `after.scheduledBy`; see [ADR 0015](0015-scheduled-changes.md).
 - **Read-only API.** Every signed-in user, viewers included, can read the log; no route changes or deletes events.
 
 ## Consequences

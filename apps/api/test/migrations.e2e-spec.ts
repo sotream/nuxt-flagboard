@@ -10,6 +10,7 @@ const APP_TABLES = [
   'flags',
   'projects',
   'refresh_tokens',
+  'scheduled_changes',
   'users',
 ];
 
@@ -47,12 +48,13 @@ describe('migrations', () => {
     expect(await grantsOnAuditEvents()).toEqual(['INSERT', 'SELECT']);
 
     await migrator.undoLastMigration();
-    expect(await tables()).toEqual(before);
+    expect(await tables()).toEqual(before.filter((name) => name !== 'scheduled_changes'));
+    await migrator.undoLastMigration();
     await migrator.undoLastMigration();
     expect(await tables()).toEqual(['migrations']);
 
     const reapplied = await migrator.runMigrations();
-    expect(reapplied).toHaveLength(2);
+    expect(reapplied).toHaveLength(3);
     expect(await tables()).toEqual(before);
     expect(await grantsOnAuditEvents()).toEqual(['INSERT', 'SELECT']);
   });
