@@ -3,12 +3,7 @@ import { IsInt, IsOptional, IsString, IsUUID, Max, MaxLength, Min } from 'class-
 
 export const DEFAULT_AUDIT_PAGE_SIZE = 50;
 
-export class ListAuditQuery {
-  @IsOptional()
-  @IsString()
-  @MaxLength(64)
-  flagKey?: string;
-
+export class ListAccountAuditQuery {
   @IsOptional()
   @Type(() => Number)
   @IsInt()
@@ -20,4 +15,11 @@ export class ListAuditQuery {
   @IsOptional()
   @IsUUID()
   cursor?: string;
+}
+
+export class ListAuditQuery extends ListAccountAuditQuery {
+  @IsOptional()
+  @IsString()
+  @MaxLength(64)
+  flagKey?: string;
 }

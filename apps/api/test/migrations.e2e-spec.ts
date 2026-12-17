@@ -47,10 +47,12 @@ describe('migrations', () => {
     expect(await grantsOnAuditEvents()).toEqual(['INSERT', 'SELECT']);
 
     await migrator.undoLastMigration();
+    expect(await tables()).toEqual(before);
+    await migrator.undoLastMigration();
     expect(await tables()).toEqual(['migrations']);
 
     const reapplied = await migrator.runMigrations();
-    expect(reapplied).toHaveLength(1);
+    expect(reapplied).toHaveLength(2);
     expect(await tables()).toEqual(before);
     expect(await grantsOnAuditEvents()).toEqual(['INSERT', 'SELECT']);
   });

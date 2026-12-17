@@ -9,8 +9,8 @@ export class AuditEvent {
   @PrimaryGeneratedColumn('uuid')
   id!: string;
 
-  @Column({ name: 'project_id', type: 'uuid' })
-  projectId!: string;
+  @Column({ name: 'project_id', type: 'uuid', nullable: true })
+  projectId!: string | null;
 
   /** No foreign key on purpose: it would let a user delete rewrite history. The email keeps rows readable. */
   @Column({ name: 'actor_id', type: 'uuid' })

@@ -8,12 +8,16 @@ export const AUDIT_ACTIONS = [
   'flag.kill_switch.disabled',
   'api_key.created',
   'api_key.revoked',
+  'user.created',
+  'user.role_changed',
+  'user.deleted',
 ] as const;
 
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];
 
 export interface AuditInput {
-  projectId: string;
+  /** Null for events that belong to no project (user management): the global scope. */
+  projectId: string | null;
   actor: { id: string; email: string };
   action: AuditAction;
   flagKey?: string;

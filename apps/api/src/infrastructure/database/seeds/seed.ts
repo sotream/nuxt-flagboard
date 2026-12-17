@@ -35,18 +35,18 @@ export async function runSeed(
 ): Promise<SeedResult> {
   const dataSource = app.get(DataSource);
   const admin = await ensureAdmin(dataSource, config);
-  const viewerEmail = await ensureViewer(app, config);
-  const base = { adminEmail: config.adminEmail, viewerEmail };
-
-  if (await dataSource.getRepository(Project).findOne({ where: { key: DEMO_PROJECT_KEY } })) {
-    return { created: false, ...base };
-  }
   const actor: AuthenticatedUser = {
     id: admin.id,
     email: admin.email,
     role: Role.Admin,
     expiresAt: 0,
   };
+  const viewerEmail = await ensureViewer(app, config, actor);
+  const base = { adminEmail: config.adminEmail, viewerEmail };
+
+  if (await dataSource.getRepository(Project).findOne({ where: { key: DEMO_PROJECT_KEY } })) {
+    return { created: false, ...base };
+  }
   await createDemoProject(app, actor);
   const keys = app.get(ApiKeysService);
   const server = await keys.create(
@@ -78,13 +78,14 @@ async function ensureAdmin(dataSource: DataSource, config: SeedConfig): Promise<
 async function ensureViewer(
   app: INestApplicationContext,
   config: SeedConfig,
+  actor: AuthenticatedUser,
 ): Promise<string | undefined> {
   if (!config.viewerPassword) {
     return undefined;
   }
   const users = app.get(UsersService);
   if (!(await users.findByEmail(config.viewerEmail))) {
-    await users.createViewer(config.viewerEmail, config.viewerPassword);
+    await users.createViewer(config.viewerEmail, config.viewerPassword, actor);
   }
   return config.viewerEmail;
 }
