@@ -199,8 +199,10 @@ deliberately does not ([ADR 0014](docs/adr/0014-http-standards-conformance.md); 
 - **Browsers tested:** Chromium only. Firefox and Safari were not tested, including the CSP hashes and the
   rendering of the typefaces and the rollout meter.
 - **CI is young.** The `CI` and `Dependency audit` workflows have run on GitHub since 2026-10-30 and are green on
-  `main` (see the badge). The `dependabot-auto-merge` workflow has so far failed to start (`startup_failure`), so
-  it is not proven.
+  `main` (see the badge). The `dependabot-auto-merge` workflow failed to start (`startup_failure`) on its first 17
+  runs, from 2026-10-17 to 2026-11-07, and has started every time since 2026-11-13. The workflow file did not change
+  in between, so the fix was a repository setting, probably the allowed-actions list. It has about five weeks of history
+  and skips pull requests that do not come from Dependabot.
 - **No deployment target.** There are Dockerfiles for both apps and a Compose file for PostgreSQL only; there is no
   Compose stack for the whole system, no Terraform and no hosting. The web image's nginx resolves the API host name
   once at start, so the API must be up first.
