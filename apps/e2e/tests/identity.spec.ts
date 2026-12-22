@@ -352,6 +352,26 @@ test.describe('visual identity', () => {
     });
   }
 
+  for (const theme of THEMES) {
+    test(`draws its own chevron, clear of the edge, on a select in the ${theme} theme`, async () => {
+      await setTheme(page, theme);
+      await visit(page, pages[2]!);
+      const style = await page.getByRole('combobox').evaluate((element) => {
+        const css = getComputedStyle(element);
+        return {
+          appearance: css.appearance,
+          paddingRight: Number.parseFloat(css.paddingRight),
+          image: css.backgroundImage,
+          position: css.backgroundPosition,
+        };
+      });
+      expect(style.appearance).toBe('none');
+      expect(style.paddingRight).toBeGreaterThanOrEqual(40);
+      expect(style.image).toContain('data:image/svg+xml');
+      expect(style.position).toBe('calc(100% - 14px) 50%');
+    });
+  }
+
   test('respects reduced motion: the switch does not animate', async () => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await visit(page, pages[1]!);

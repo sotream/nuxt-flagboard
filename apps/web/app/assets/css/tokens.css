@@ -23,6 +23,8 @@
   --kill-fg: #ffffff;
   --warn: #8f5200;
   --warn-subtle: #fbf0dc;
+  /* The select arrow. An image cannot read a variable, so each theme carries its own, stroked in --muted. */
+  --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8' fill='none' stroke='%235b5b55' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1.5 1.5 6 6l4.5-4.5'/%3E%3C/svg%3E");
 }
 
 :root.dark {
@@ -45,4 +47,6 @@
   --kill-fg: #2b0b08;
   --warn: #f0b14a;
   --warn-subtle: #2b2010;
+  /* The select arrow. An image cannot read a variable, so each theme carries its own, stroked in --muted. */
+  --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8' fill='none' stroke='%23a2a29b' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1.5 1.5 6 6l4.5-4.5'/%3E%3C/svg%3E");
 }

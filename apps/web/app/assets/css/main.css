@@ -140,6 +140,26 @@
   }
 }
 
+/*
+ * Every single-choice select: the browser's arrow sits against the edge and ignores padding, so draw our own.
+ * Outside the layers on purpose, so a `px-*` utility on the element cannot take the arrow's room away.
+ */
+select:not([multiple], [size]) {
+  appearance: none;
+  background-image: var(--select-chevron);
+  background-repeat: no-repeat;
+  background-position: right 0.875rem center;
+  background-size: 0.75rem 0.5rem;
+  padding-right: 2.5rem;
+}
+/* A fixed-colour image can vanish on a forced palette; the native arrow follows it. */
+@media (forced-colors: active) {
+  select:not([multiple], [size]) {
+    appearance: auto;
+    background-image: none;
+  }
+}
+
 /* Pills show the share of a rollout as a small bar; `--p` is set on the element. */
 .meter {
   background: linear-gradient(
