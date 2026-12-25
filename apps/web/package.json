@@ -16,8 +16,8 @@
   },
   "dependencies": {
     "@flagboard/core": "workspace:*",
-    "vue": "^3.5.47",
-    "vue-router": "^5.7.1"
+    "vue": "^3.5.48",
+    "vue-router": "^5.7.6"
   },
   "devDependencies": {
     "@nuxt/test-utils": "4.5.0",
@@ -26,14 +26,14 @@
     "@vue/test-utils": "^2.6.0",
     "eslint": "^10.17.0",
     "eslint-config-prettier": "^10.2.0",
-    "eslint-plugin-vue": "^10.13.0",
-    "globals": "^17.15.0",
+    "eslint-plugin-vue": "^10.14.0",
+    "globals": "^17.15.1",
     "happy-dom": "21.0.4",
     "nuxt": "4.7.1",
     "tailwindcss": "^4.3.5",
     "typescript": "~6.0.3",
     "vitest": "^5.1.2",
     "vue-eslint-parser": "^10.5.1",
-    "vue-tsc": "^3.4.1"
+    "vue-tsc": "^3.4.4"
   }
 }
