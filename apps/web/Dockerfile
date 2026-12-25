@@ -2,7 +2,7 @@
 # The image is nginx serving the static site (`nuxt generate`) and proxying /api/ and /v1/ to the API, so the
 # browser sees one origin. Set API_UPSTREAM at run time, for example http://api:4010.
 
-FROM node:24-alpine@sha256:da569d43a16b0fb87cfd57abdbf55e8bf7175a19683ebca4328bbddb68061a4c AS build
+FROM node:24-alpine@sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f AS build
 RUN corepack enable
 WORKDIR /repo
 
