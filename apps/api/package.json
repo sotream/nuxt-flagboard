@@ -23,10 +23,10 @@
   },
   "dependencies": {
     "@flagboard/core": "workspace:*",
-    "@nestjs/common": "^12.7.6",
-    "@nestjs/core": "^12.7.6",
+    "@nestjs/common": "^12.8.0",
+    "@nestjs/core": "^12.8.0",
     "@nestjs/jwt": "^12.0.6",
-    "@nestjs/platform-express": "^12.7.6",
+    "@nestjs/platform-express": "^12.8.0",
     "@nestjs/swagger": "^12.2.0",
     "@nestjs/throttler": "^6.8.0",
     "@nestjs/typeorm": "^12.0.4",
@@ -47,7 +47,7 @@
   "devDependencies": {
     "@flagboard/sdk": "workspace:*",
     "@nestjs/cli": "^12.1.0",
-    "@nestjs/testing": "^12.7.6",
+    "@nestjs/testing": "^12.8.0",
     "@types/cookie-parser": "^1.4.10",
     "@types/express": "^5.0.6",
     "@types/node": "^24.19.5",
